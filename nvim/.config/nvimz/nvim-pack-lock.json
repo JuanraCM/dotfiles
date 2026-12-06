@@ -1,5 +1,10 @@
 {
   "plugins": {
+    "nvim-treesitter": {
+      "rev": "5cd21b87616e532f40c0dea11ec35b42e3301d17",
+      "src": "https://github.com/nvim-treesitter/nvim-treesitter",
+      "version": "'main'"
+    },
     "snacks.nvim": {
       "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
       "src": "https://github.com/folke/snacks.nvim"
