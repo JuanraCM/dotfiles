@@ -9,22 +9,15 @@
     "alt-7": "space.select:7",
     "alt-8": "space.select:8",
     "alt-9": "space.select:9",
-    "alt-n": "agent.next",
-    "alt-p": "agent.prev",
+    "alt-down": "agent.next",
+    "alt-up": "agent.prev",
     "ctrl-h": "pane.go:left",
     "ctrl-j": "pane.go:down",
     "ctrl-k": "pane.go:up",
     "ctrl-l": "pane.go:right",
-    "alt-shift-h": "pane.swap:left",
-    "alt-shift-j": "pane.swap:down",
-    "alt-shift-k": "pane.swap:up",
-    "alt-shift-l": "pane.swap:right",
-    "ctrl-+": "app.zoom_in",
     "ctrl--": "app.zoom_out",
     "ctrl-0": "app.zoom_reset",
     "ctrl-=": "app.zoom_in",
-    "ctrl-shift-/": "app.help",
-    "ctrl-shift-?": "app.help",
     "ctrl-shift-b": "layout.toggle:sidebar",
     "ctrl-shift-n": "space.new",
     "ctrl-shift-k": "mod.open:switcher",
@@ -32,13 +25,13 @@
     "ctrl-,": "app.settings",
     "ctrl-space": "mod.open:prefix",
     "ctrl-shift-g": "mod.open:github",
-    "ctrl-shift-w": "mod.open:worktrees-picker",
-    "ctrl-shift-e": {"command": "terminal.open", "args": {"argv": ["nvim"], "place": "right"}}
+    "ctrl-shift-w": "mod.open:worktrees-picker"
   },
   "terminal": {
     "cmd-c": "terminal.copy",
     "cmd-v": "terminal.paste",
     "ctrl-shift-c": "terminal.copy",
-    "ctrl-shift-v": "terminal.paste"
+    "ctrl-shift-v": "terminal.paste",
+    "ctrl-shift-f": "terminal.search"
   }
 }
