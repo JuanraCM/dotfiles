@@ -21,6 +21,14 @@ Snacks.setup({
   },
 })
 
+-- Native autocomplete would pop up over the picker's own results
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "snacks_picker_input",
+  callback = function(ev)
+    vim.bo[ev.buf].autocomplete = false
+  end,
+})
+
 local map = vim.keymap.set
 
 -- Pickers

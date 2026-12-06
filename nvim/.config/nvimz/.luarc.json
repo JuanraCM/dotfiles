@@ -1,0 +1,9 @@
+{
+  "runtime.version": "LuaJIT",
+  "workspace.checkThirdParty": false,
+  "workspace.library": [
+    "$VIMRUNTIME",
+    "${3rd}/luv/library",
+    "~/.local/share/nvimz/site/pack/core/opt"
+  ]
+}
