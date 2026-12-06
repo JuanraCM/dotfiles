@@ -1,9 +1,6 @@
-// Worktrees through worktrunk (`wt`), so its hooks run. One mod, two roles:
-// - props {role: "status"}: the sidebar block "worktrees" (layouts/custom.json). It runs every job and
-//   shows its progress under the spaces list, growing the block only while there's something to show.
-// - otherwise (mod.open:worktrees, keys.json): a finder of the focused folder's repo worktrees.
-//   Switching to one is immediate; creating (n) and removing (d twice) run as jobs.
-//   Keys: j/k or ctrl-n/ctrl-p move, g/G first/last, o/enter switch, n new, d twice remove, r refresh, q/esc close.
+// Worktrees through worktrunk (`wt`), so its hooks run. Core mod: the sidebar block "worktrees"
+// (layouts/custom.json) runs every job and shows its progress under the spaces list, growing
+// the block only while there's something to show. The finder is the worktrees-picker mod.
 //
 // Other mods queue jobs through shared state (mods can't import each other):
 //   setShared("worktrees.jobs", { ...(shared("worktrees.jobs") ?? {}), [id]: job })
@@ -16,19 +13,11 @@
 // The status block adds state ("running" | "done" | "failed") and error, and drops finished jobs.
 
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
-import { exec, run, notify, shared, setShared, spaces, panes, focused, layout, home, theme, props, closeOverlay, nextCommand, checking } from "herdr";
-
-// The layout's focused-pane border: this overlay draws its own frame in it
-// (mod.json "frame": "none"), so it looks like a focused pane.
-function frameColor(t) {
-  const find = (node) => node?.id === "main" ? node : (node?.children ?? []).map(find).find(Boolean);
-  const color = find(layout())?.content?.pane?.focus?.color ?? "accent";
-  return t[color] ?? color;
-}
+import { v_flex, h_flex } from "gpui-base";
+import { exec, run, notify, shared, setShared, spaces, panes, home, theme } from "herdr";
+const checking = () => false; // herdr no longer exports it
 
 const KEY = "worktrees.jobs";
-const BLOCK = "worktrees";
 const ROW_H = 26;
 const DONE_MS = 4000;
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -41,15 +30,6 @@ const patch = (id, change) => {
   else if (all[id]) all[id] = { ...all[id], ...change };
   setShared(KEY, all);
 };
-const queue = (job) => setShared(KEY, { ...jobs(), [`${Date.now()}-${Math.random().toString(36).slice(2, 8)}`]: job });
-
-// Whether the shown layout has the status block that runs jobs.
-function hasRunner(node = layout()) {
-  if (!node || typeof node !== "object") return false;
-  if (node.content?.mod === "worktrees" && node.content.props?.role === "status") return true;
-  return (node.children ?? []).some((c) => hasRunner(c));
-}
-
 const tilde = (p) => (p.startsWith(home()) ? `~${p.slice(home().length)}` : p);
 const inside = (p, dir) => p === dir || p.startsWith(dir + "/");
 
@@ -95,12 +75,6 @@ function spacesAt(path, all) {
   });
 }
 
-function focusedFolder() {
-  const f = focused();
-  const s = spaces().find((s) => s.id === f?.space);
-  return f?.cwd || (s && place(s)) || null;
-}
-
 async function wt(folder, args) {
   // stdin isn't a terminal, so a hook approval prompt fails instead of hanging.
   const r = await exec("wt", [...args, "--format=json"], { cwd: folder, timeout: 600_000 });
@@ -119,35 +93,9 @@ async function wt(folder, args) {
 const verb = (j) => (j.op === "remove" ? "removing" : j.create ? "creating" : "switching to");
 const doneText = (j) => (j.op === "remove" ? "removed" : "ready");
 
+// Runs jobs one at a time (they share the repo's git locks).
 export default class Worktrees extends View {
   init(_props, cx) {
-    this.status = props()?.role === "status";
-    if (this.status) return this.initStatus(cx);
-    this.handle = cx.focus_handle();
-    this.handle.focus();
-    cx.timer.after(150, () => this.handle.focus());
-    this.scroll = ScrollHandle.new();
-    this.repo = undefined; // undefined: looking, null: not in git
-    this.list = [];
-    this.at = 0;
-    this.confirm = null; // the path d was pressed on once
-    this.error = null;
-    this.running = new Set(); // this repo's running jobs, to reload once one finishes
-    this.creating = false; // n: typing a new branch name
-    this.input = InputState.new({ placeholder: "new branch name" });
-    this.input.on("submit", (_e, cx) => {
-      this.create();
-      cx.notify();
-    });
-    cx.spawn(async (cx) => {
-      for (;;) if ((await nextCommand()) === "focus") this.handle.focus();
-    });
-    this.load(cx);
-  }
-
-  // Status role: runs jobs one at a time (they share the repo's git locks).
-
-  initStatus(cx) {
     this.pumping = false;
     this.height = null;
     if (checking()) return;
@@ -222,7 +170,7 @@ export default class Worktrees extends View {
     else if (!s) run("space.new", { folder: path, focus, ...(agent && { tab: agent.tab, argv: agent.argv, task: agent.task }) });
   }
 
-  renderStatus(cx) {
+  render(cx) {
     const t = theme();
     const list = Object.entries(jobs());
     if (!checking()) {
@@ -230,7 +178,7 @@ export default class Worktrees extends View {
       const height = list.length ? list.length * ROW_H + 8 : 0;
       if (height !== this.height) {
         this.height = height;
-        cx.spawn(async () => run("layout.resize", { id: BLOCK, px: height }));
+        cx.spawn(async () => run("layout.resize", { id: "worktrees", px: height }));
       }
     }
     const row = ([id, j]) => {
@@ -260,208 +208,5 @@ export default class Worktrees extends View {
         .child(div().flex_1().min_w(0).truncate().text_color(j.state === "failed" ? t.ansi1 : t.muted).child(text));
     };
     return v_flex().id("worktrees-status").size_full().py(4).overflow_hidden().children(list.map(row));
-  }
-
-  // Finder role.
-
-  load(cx) {
-    if (checking()) return;
-    cx.spawn(async (cx) => {
-      try {
-        const dir = focusedFolder();
-        if (!dir) throw new Error("No focused terminal folder");
-        this.repo = await repoOf(dir);
-        if (!this.repo) throw new Error(`${tilde(dir)} is not in a git repository`);
-        this.list = await checkouts(this.repo.main);
-        this.at = Math.min(this.at, Math.max(0, this.list.length - 1));
-        this.error = null;
-      } catch (e) {
-        this.error = String(e?.message ?? e);
-      }
-      cx.notify();
-    });
-  }
-
-  // This repo's job for a checkout, if any.
-  jobOf(c) {
-    return Object.values(jobs()).find((j) => j.repo === this.repo?.main && (j.target === c.branch || j.target === c.path));
-  }
-
-  move(to) {
-    const n = this.list.length;
-    this.at = n ? Math.max(0, Math.min(n - 1, to)) : 0;
-    this.scroll.scroll_to_item(this.at);
-  }
-
-  close() {
-    if (props()?.overlay) closeOverlay(props().overlay);
-  }
-
-  enqueue(job) {
-    if (!hasRunner()) {
-      this.error = "This layout has no worktrees status block to run jobs";
-      return false;
-    }
-    queue({ ...job, folder: this.repo.main });
-    return true;
-  }
-
-  // The worktree exists: no wt needed, only its space.
-  switchTo(c) {
-    if (!c) return;
-    this.close();
-    this.show(c.path, true, this.list.map((c) => c.path));
-  }
-
-  startCreate(cx) {
-    if (!this.repo) return;
-    this.creating = true;
-    this.input.set_value("");
-    // The input mounts on the next render: focus it once it's there.
-    cx.timer.after(50, () => this.input.focus());
-  }
-
-  stopCreate() {
-    this.creating = false;
-    this.handle.focus();
-  }
-
-  create() {
-    const branch = this.input.value().trim();
-    if (!branch) return;
-    if (this.enqueue({ op: "switch", create: true, target: branch, label: branch })) this.close();
-    else this.stopCreate();
-  }
-
-  removeAt(c) {
-    if (!c) return;
-    if (c.main) this.error = "That's the repository's main checkout";
-    else if (this.confirm !== c.path) this.confirm = c.path;
-    else {
-      this.confirm = null;
-      this.enqueue({ op: "remove", target: c.branch ?? c.path, label: c.branch ?? tilde(c.path) });
-    }
-  }
-
-  key(e, cx) {
-    const k = e.key, ctrl = e.modifiers.control;
-    const c = this.list[this.at];
-    // While typing a branch name, keys belong to the input (enter submits it).
-    if (this.creating) {
-      if (k !== "escape") return;
-      this.stopCreate();
-      cx.stop_propagation();
-      return cx.notify();
-    }
-    if (k !== "d") this.confirm = null;
-    if (ctrl && k === "n") this.move(this.at + 1);
-    else if (ctrl && k === "p") this.move(this.at - 1);
-    else if (ctrl) return;
-    else if (k === "j" || k === "down") this.move(this.at + 1);
-    else if (k === "k" || k === "up") this.move(this.at - 1);
-    else if (e.key_char === "G") this.move(this.list.length - 1);
-    else if (k === "g") this.move(0);
-    else if (k === "o" || k === "enter") this.switchTo(c);
-    else if (k === "n") this.startCreate(cx);
-    else if (k === "d") this.removeAt(c);
-    else if (k === "r") this.load(cx);
-    else if (k === "q" || k === "escape") return this.close();
-    else return;
-    cx.stop_propagation();
-    cx.notify();
-  }
-
-  row(c, index, t, all) {
-    const selected = index === this.at;
-    const job = this.jobOf(c);
-    const badge = (text, color) => div().flex_none().px(6).text_size(11).border_1().border_color(color).text_color(color).child(text);
-    const open = spacesAt(c.path, all).length > 0;
-    return h_flex()
-      .id(`wt-${c.path}`)
-      .h(30)
-      .flex_none()
-      .px(10)
-      .gap(10)
-      .items_center()
-      .cursor_pointer()
-      .when(selected, (s) => s.bg(t.selected))
-      .hover((s) => s.bg(selected ? t.selected : t.hover))
-      .on_click((_e, cx) => {
-        this.at = index;
-        this.switchTo(c);
-        cx.notify();
-      })
-      .child(div().flex_none().max_w(260).truncate().text_color(selected ? t.foreground : t.muted).child(c.branch ?? "detached"))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(tilde(c.path)))
-      .when(this.confirm === c.path, (s) => s.child(div().flex_none().text_size(12).text_color(t.ansi1).child("d again to remove")))
-      .when(Boolean(job && job.state !== "failed" && job.state !== "done"), (s) =>
-        s.child(div().flex_none().text_size(12).text_color(t.accent).frames(SPINNER.map((f) => `${f} ${job.op === "remove" ? "removing" : "updating"}`), 90)),
-      )
-      .when(c.path === this.repo?.top, (s) => s.child(badge("here", t.accent)))
-      .when(open && c.path !== this.repo?.top, (s) => s.child(badge("open", t.dim)))
-      .when(c.main, (s) => s.child(badge("main", t.dim)));
-  }
-
-  render(cx) {
-    if (this.status) return this.renderStatus(cx);
-    const t = theme();
-    // Reload once one of this repo's jobs finishes (a removed worktree goes from the list).
-    const running = new Set(Object.entries(jobs()).filter(([, j]) => j.repo === this.repo?.main && j.state === "running").map(([id]) => id));
-    const finished = [...this.running].some((id) => !running.has(id));
-    this.running = running;
-    if (finished) this.load(cx);
-    const all = this.list.map((c) => c.path);
-    const hints = this.creating ? "↵ create · esc cancel" : "j/k move · o switch · n new · d d remove · r refresh · q close";
-    return v_flex()
-      .id("worktrees")
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => this.key(e, cx))
-      .size_full()
-      .min_h(0)
-      .p(12)
-      .gap(6)
-      .bg(t.background)
-      .border(2)
-      .border_color(frameColor(t))
-      .text_size(13)
-      .child(
-        h_flex()
-          .flex_none()
-          .px(10)
-          .gap(10)
-          .items_center()
-          .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Worktrees"))
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .truncate()
-              .text_size(12)
-              .text_color(this.error ? t.ansi1 : t.dim)
-              .child(this.error ? this.error.split("\n")[0] : this.repo ? tilde(this.repo.main) : "…"),
-          ),
-      )
-      .when(this.creating, (s) =>
-        s.child(
-          Input.new(this.input)
-            .flex_none()
-            .h(32)
-            .px(10)
-            .items_center()
-                  .border(1)
-            .border_color(t.accent)
-            .bg(t.background)
-            .text_color(t.foreground),
-        ),
-      )
-      .child(
-        v_flex()
-          .id("wt-list")
-          .max_h(480)
-          .overflow_y_scrollbar()
-          .track_scroll(this.scroll)
-          .children(this.list.map((c, i) => this.row(c, i, t, all))),
-      )
-      .child(div().flex_none().px(10).text_size(11).text_color(t.dim).child(hints));
   }
 }

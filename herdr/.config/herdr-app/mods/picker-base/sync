@@ -1,0 +1,19 @@
+#!/bin/sh
+# Copies picker.js (the source of truth) into every mod that keeps a copy of it.
+# Run after each change to picker.js. With --check, only lists the copies that differ.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+mods=$(dirname "$here")
+status=0
+for copy in "$mods"/*/picker.js; do
+  [ "$copy" = "$here/picker.js" ] && continue
+  cmp -s "$here/picker.js" "$copy" && continue
+  if [ "${1:-}" = "--check" ]; then
+    echo "out of date: ${copy#"$mods"/}"
+    status=1
+  else
+    cp "$here/picker.js" "$copy"
+    echo "synced: ${copy#"$mods"/}"
+  fi
+done
+exit $status

@@ -47,10 +47,7 @@
               "id": "worktrees",
               "type": "block",
               "content": {
-                "mod": "worktrees",
-                "props": {
-                  "role": "status"
-                }
+                "mod": "worktrees"
               },
               "size": {
                 "px": 0
@@ -150,6 +147,5 @@
   "traffic_lights": [
     12,
     16
-  ],
-  "toast": "notifications"
+  ]
 }
