@@ -11,8 +11,3 @@ map("n", "N", "Nzzzv", { desc = "Previous match and center" })
 -- Move by screen line over wrapped lines, unless a count is given
 map("n", "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 map("n", "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
-
-map("n", "<leader>tw", function()
-  vim.wo.wrap = not vim.wo.wrap
-  vim.notify("Line wrap: " .. (vim.wo.wrap and "enabled" or "disabled"))
-end, { desc = "Toggle line wrap" })

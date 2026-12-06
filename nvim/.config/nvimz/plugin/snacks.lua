@@ -6,6 +6,7 @@ Snacks.setup({
   gitbrowse = {},
   indent = {},
   explorer = {},
+  notifier = {},
   picker = {
     actions = {
       delete_files = function(picker)
@@ -65,3 +66,7 @@ map("n", "<leader>gr", function() Snacks.gitbrowse() end, { desc = "Open remote 
 
 -- Explorer
 map("n", "<c-e>", function() Snacks.explorer() end, { desc = "Toggle Explorer" })
+
+-- Toggles notify their new state when switched
+Snacks.toggle.option("wrap", { name = "Line wrap" }):map("<leader>tw")
+Snacks.toggle.option("relativenumber", { name = "Relative numbers" }):map("<leader>tr")
