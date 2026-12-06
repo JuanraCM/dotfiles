@@ -21,6 +21,10 @@
       "rev": "bd7ac308ee085b983f84b37c00554f37f751de64",
       "src": "https://github.com/smnatale/remark.nvim"
     },
+    "render-markdown.nvim": {
+      "rev": "d0eec75532054052517b493f70d9e804fb40a35c",
+      "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
+    },
     "snacks.nvim": {
       "rev": "882c996cf28183f4d63640de0b4c02ec886d01f2",
       "src": "https://github.com/folke/snacks.nvim"

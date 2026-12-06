@@ -18,6 +18,8 @@ require("nvim-treesitter").install({
   "javascript",
   "json",
   "lua",
+  "markdown",
+  "markdown_inline",
   "nix",
   "ruby",
   "toml",
