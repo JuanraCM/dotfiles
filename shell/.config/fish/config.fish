@@ -19,6 +19,7 @@ set -x EDITOR nvim
 # Aliases
 alias g='git'
 alias ld='lazydocker'
+alias nvimz='NVIM_APPNAME=nvimz nvim'
 
 # Load local config if exists
 if test -f $HOME/.config/fish/config.local.fish
