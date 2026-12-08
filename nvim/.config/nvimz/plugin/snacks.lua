@@ -64,6 +64,20 @@ map("n", "<leader>fb", function()
 end, { desc = "Git branches" })
 map("n", "<leader>gr", function() Snacks.gitbrowse() end, { desc = "Open remote repository" })
 
+-- Buffers. mini.tabline lists buffers by number, so left/right means lower/higher number.
+map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
+map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
+map("n", "<leader>bd", function() Snacks.bufdelete() end, { desc = "Delete current buffer" })
+map("n", "<leader>bo", function() Snacks.bufdelete.other() end, { desc = "Delete other buffers" })
+map("n", "<leader>bl", function()
+  local cur = vim.api.nvim_get_current_buf()
+  Snacks.bufdelete(function(b) return b < cur end)
+end, { desc = "Delete buffers to the left" })
+map("n", "<leader>br", function()
+  local cur = vim.api.nvim_get_current_buf()
+  Snacks.bufdelete(function(b) return b > cur end)
+end, { desc = "Delete buffers to the right" })
+
 -- Explorer
 map("n", "<c-e>", function() Snacks.explorer() end, { desc = "Toggle Explorer" })
 
