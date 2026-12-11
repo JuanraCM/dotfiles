@@ -2,10 +2,32 @@
 vim.pack.add({ "https://github.com/nvim-mini/mini.nvim" })
 
 require("mini.icons").setup()
-require("mini.statusline").setup()
+
+-- Statusline: mode and filename on the left, filetype and cursor position on the right
+local statusline = require("mini.statusline")
+statusline.setup({
+  content = {
+    active = function()
+      local mode, mode_hl = statusline.section_mode({ trunc_width = 120 })
+      local filename = statusline.section_filename({ trunc_width = 140 })
+      local filetype = vim.bo.filetype
+      if filetype ~= "" then
+        filetype = MiniIcons.get("filetype", filetype) .. " " .. filetype
+      end
+      return statusline.combine_groups({
+        { hl = mode_hl, strings = { mode } },
+        "%<", -- Truncate from here when the window is narrow
+        { hl = "MiniStatuslineFilename", strings = { filename } },
+        "%=", -- Right align from here
+        { hl = "MiniStatuslineFileinfo", strings = { filetype } },
+        { hl = mode_hl, strings = { "%l:%v" } },
+      })
+    end,
+  },
+})
 require("mini.tabline").setup()
 
--- Git hunks in the sign column; mini.statusline picks up the diff summary.
+-- Git hunks in the sign column.
 -- Built-in mappings: gh/gH apply (stage) / reset as operators and textobject, [h ]h [H ]H to move.
 local diff = require("mini.diff")
 diff.setup({
